@@ -1007,21 +1007,17 @@ function setupGrid() {
 
 // ==== Corner stats: follow the time slider ====
 // "Sightings to date" and "Animals total" add up every sighting from the start of the data
-// up to the point the slider (or the timelapse) has reached. The third number counts the
-// selected month or day. Like the map, all three follow the species filter.
+// up to the point the slider (or the timelapse) has reached. Both follow the species filter.
 function updateSiteStats(cursorMs) {
     if (!pointsGeojson || !monthBuckets.length) return;
 
     const totalToDateEl = document.getElementById('totalSightingsToDate');
     const animalsTotalEl = document.getElementById('animalsTotal');
-    const onDateEl = document.getElementById('sightingsOnDate');
-    const onDateLabelEl = document.getElementById('sightingsOnDateLabel');
-    if (!totalToDateEl || !onDateEl) return;
+    if (!totalToDateEl) return;
 
     const showBlank = () => {
         totalToDateEl.textContent = '--';
         if (animalsTotalEl) animalsTotalEl.textContent = '--';
-        onDateEl.textContent = '--';
     };
     if (sliderMode === 'day' && computeYearDayRange(currentYearFilter).minMs === null) {
         showBlank();
@@ -1031,7 +1027,6 @@ function updateSiteStats(cursorMs) {
     const slider = document.getElementById('timeSlider');
     const pos = timelapseActive ? playbackPos : parseInt(slider.value, 10);
     const index = Math.max(0, Math.min(Math.floor(pos), parseInt(slider.max, 10)));
-    const periodStart = stepStartMs(index);
     const periodEnd = stepStartMs(index + 1);
     // Count everything before this moment: the end of the selected month/day, or the
     // timelapse's current moment while it plays.
@@ -1043,24 +1038,16 @@ function updateSiteStats(cursorMs) {
     const end = lowerBoundByTime(all, upTo);
     let total = 0;
     let animals = 0;
-    let inPeriod = 0;
     for (let i = 0; i < end; i++) {
         const f = all[i];
         if (!speciesPasses(f)) continue;
         total++;
         const n = Number(f.properties.animals_total);
         if (Number.isFinite(n)) animals += n;
-        if (f.properties._ts_ms >= periodStart) inPeriod++;
     }
 
     totalToDateEl.textContent = total;
     if (animalsTotalEl) animalsTotalEl.textContent = animals;
-    onDateEl.textContent = inPeriod;
-    if (onDateLabelEl) {
-        // Same date text as "Selected Date" under the slider, so the two always agree.
-        const when = document.getElementById('selectedTime').textContent;
-        onDateLabelEl.textContent = `Sightings ${sliderMode === 'month' ? 'in' : 'on'} ${when}`;
-    }
 }
 
 function populateYearDropdown() {
@@ -1196,12 +1183,12 @@ const POINT_FADE_OUT_FRACTION = 0.3;                // last 30%: fade out
 const MONTHLY_FADE_IN_FRACTION = 0.05;       // each point fades in over ~1.5 days of the month
 const MONTHLY_PREV_FADE_OUT_FRACTION = 0.25; // last month's points fade out over the first quarter of the next
 
-// Timelapse speed: the speed button next to Play cycles through these.
+// Timelapse speed: the speed button cycles .5× / 1× / 2× / 4×.
 const PLAYBACK_SPEEDS = [0.5, 1, 2, 4];
 let playbackSpeed = 1;
 
 function speedLabel(v) {
-    return (v === 0.5 ? '½' : String(v)) + '×';
+    return (v === 0.5 ? '.5' : String(v)) + '×';
 }
 
 function cycleSpeed() {
