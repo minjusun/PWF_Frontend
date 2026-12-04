@@ -589,15 +589,11 @@ function updateSpeciesHint() {
     if (!hint) return;
     const total = allSpeciesCodes.size;
     const shown = activeSpeciesCodes.size;
-    const info = ' Click the <strong>+</strong> to see species info.';
     if (!total || shown >= total) {
-        hint.innerHTML = 'Click a species to hide it from the map, or press <strong>Hide all</strong> ' +
-            'and pick just the ones you want.' + info;
-    } else if (shown === 0) {
-        hint.innerHTML = 'No species on the map. Click species to add them, or press <strong>Show all</strong>.' + info;
+        hint.innerHTML = 'Click a species to hide it from the map. Click it again to show it.';
     } else {
         hint.innerHTML = `Showing <strong>${shown} of ${total}</strong> species. ` +
-            'Click a species to hide or show it, or press <strong>Show all</strong>.' + info;
+            'Click a species to hide or show it, or press <strong>Show all</strong>.';
     }
 }
 
@@ -858,7 +854,6 @@ function buildCombinedFilter() {
 }
 
 // Returns the species part of the filter, or null when every species is shown.
-// With nothing selected ("Hide all") the list is empty, so no sightings pass.
 function buildSpeciesFilterPart() {
     if (activeSpeciesCodes.size >= allSpeciesCodes.size) return null;
     return ['in', ['get', 'species_code'], ['literal', Array.from(activeSpeciesCodes)]];
@@ -881,41 +876,25 @@ function updateMapFilter() {
     updateSiteStats();
 }
 
-// ==== Show all / Hide all buttons next to the species search ====
-// "Show all" appears when any species is hidden; "Hide all" appears when any species is shown.
-function updateSpeciesButtons() {
-    const shown = activeSpeciesCodes.size;
-    const total = allSpeciesCodes.size;
-    const showAllBtn = document.getElementById('clearSpeciesFilter');
-    const hideAllBtn = document.getElementById('hideAllSpecies');
-    if (showAllBtn) showAllBtn.style.display = shown < total ? 'inline-block' : 'none';
-    if (hideAllBtn) hideAllBtn.style.display = shown > 0 ? 'inline-block' : 'none';
-}
-
 function toggleSpeciesActive(code) {
     if (activeSpeciesCodes.has(code)) {
         activeSpeciesCodes.delete(code);
     } else {
         activeSpeciesCodes.add(code);
     }
+
     populateList();
-    updateSpeciesButtons();
+
+    document.getElementById('clearSpeciesFilter').style.display =
+        (activeSpeciesCodes.size < allSpeciesCodes.size) ? 'inline-block' : 'none';
+
     updateMapFilter();
 }
 
-// "Show all": every species back on the map.
 function clearSpeciesFilter() {
     activeSpeciesCodes = new Set(allSpeciesCodes);
     populateList();
-    updateSpeciesButtons();
-    updateMapFilter();
-}
-
-// "Hide all": empty map; then click just the species you want to see.
-function hideAllSpecies() {
-    activeSpeciesCodes = new Set();
-    populateList();
-    updateSpeciesButtons();
+    document.getElementById('clearSpeciesFilter').style.display = 'none';
     updateMapFilter();
 }
 
@@ -1007,17 +986,21 @@ function setupGrid() {
 
 // ==== Corner stats: follow the time slider ====
 // "Sightings to date" and "Animals total" add up every sighting from the start of the data
-// up to the point the slider (or the timelapse) has reached. Both follow the species filter.
+// up to the point the slider (or the timelapse) has reached. The third number counts the
+// selected month or day. Like the map, all three follow the species filter.
 function updateSiteStats(cursorMs) {
     if (!pointsGeojson || !monthBuckets.length) return;
 
     const totalToDateEl = document.getElementById('totalSightingsToDate');
     const animalsTotalEl = document.getElementById('animalsTotal');
-    if (!totalToDateEl) return;
+    const onDateEl = document.getElementById('sightingsOnDate');
+    const onDateLabelEl = document.getElementById('sightingsOnDateLabel');
+    if (!totalToDateEl || !onDateEl) return;
 
     const showBlank = () => {
         totalToDateEl.textContent = '--';
         if (animalsTotalEl) animalsTotalEl.textContent = '--';
+        onDateEl.textContent = '--';
     };
     if (sliderMode === 'day' && computeYearDayRange(currentYearFilter).minMs === null) {
         showBlank();
@@ -1027,6 +1010,7 @@ function updateSiteStats(cursorMs) {
     const slider = document.getElementById('timeSlider');
     const pos = timelapseActive ? playbackPos : parseInt(slider.value, 10);
     const index = Math.max(0, Math.min(Math.floor(pos), parseInt(slider.max, 10)));
+    const periodStart = stepStartMs(index);
     const periodEnd = stepStartMs(index + 1);
     // Count everything before this moment: the end of the selected month/day, or the
     // timelapse's current moment while it plays.
@@ -1038,16 +1022,47 @@ function updateSiteStats(cursorMs) {
     const end = lowerBoundByTime(all, upTo);
     let total = 0;
     let animals = 0;
+    let inPeriod = 0;
     for (let i = 0; i < end; i++) {
         const f = all[i];
         if (!speciesPasses(f)) continue;
         total++;
         const n = Number(f.properties.animals_total);
         if (Number.isFinite(n)) animals += n;
+        if (f.properties._ts_ms >= periodStart) inPeriod++;
     }
 
     totalToDateEl.textContent = total;
     if (animalsTotalEl) animalsTotalEl.textContent = animals;
+    onDateEl.textContent = inPeriod;
+    if (onDateLabelEl) {
+        // Same date text as "Selected Date" under the slider, so the two always agree.
+        const when = document.getElementById('selectedTime').textContent;
+        onDateLabelEl.textContent = `Sightings ${sliderMode === 'month' ? 'in' : 'on'} ${when}`;
+    }
+}
+
+// ==== "Today" box next to the Spin button ====
+// Sightings recorded on today's date (the visitor's own calendar day), all species.
+function updateTodayBox() {
+    const valueEl = document.getElementById('todayCount');
+    const box = document.getElementById('today-box');
+    if (!valueEl || !pointsGeojson) return;
+
+    const start = new Date();
+    start.setHours(0, 0, 0, 0);
+    const end = new Date(start);
+    end.setDate(end.getDate() + 1);
+
+    let n = 0;
+    for (const feature of pointsGeojson.features) {
+        const d = getFeatureDate(feature);
+        if (d && !isNaN(d) && d >= start && d < end) n++;
+    }
+    valueEl.textContent = `${n} sighting${n === 1 ? '' : 's'}`;
+    if (box) box.title = `Sightings recorded today, ${start.toLocaleDateString(undefined, {
+        weekday: 'long', year: 'numeric', month: 'long', day: 'numeric'
+    })}`;
 }
 
 function populateYearDropdown() {
@@ -1182,25 +1197,6 @@ const POINT_FADE_OUT_FRACTION = 0.3;                // last 30%: fade out
 // "All" (monthly) playback: points accumulate through the month instead.
 const MONTHLY_FADE_IN_FRACTION = 0.05;       // each point fades in over ~1.5 days of the month
 const MONTHLY_PREV_FADE_OUT_FRACTION = 0.25; // last month's points fade out over the first quarter of the next
-
-// Timelapse speed: the speed button cycles .5× / 1× / 2× / 4×.
-const PLAYBACK_SPEEDS = [0.5, 1, 2, 4];
-let playbackSpeed = 1;
-
-function speedLabel(v) {
-    return (v === 0.5 ? '.5' : String(v)) + '×';
-}
-
-function cycleSpeed() {
-    const i = PLAYBACK_SPEEDS.indexOf(playbackSpeed);
-    playbackSpeed = PLAYBACK_SPEEDS[(i + 1) % PLAYBACK_SPEEDS.length];
-    const btn = document.getElementById('speedBtn');
-    if (btn) {
-        btn.textContent = speedLabel(playbackSpeed);
-        btn.setAttribute('aria-label', `Timelapse speed ${speedLabel(playbackSpeed)}. Click to change.`);
-        btn.classList.toggle('changed', playbackSpeed !== 1);
-    }
-}
 
 const PLAY_ICON_PATH = 'M8 5v14l11-7z';
 const PAUSE_ICON_PATH = 'M6 5h4v14H6zm8 0h4v14h-4z';
@@ -1373,7 +1369,7 @@ function playbackFrame(now) {
     const dt = Math.min(now - lastFrameTime, 100); // don't leap after a background tab
     lastFrameTime = now;
 
-    playbackPos += dt * playbackSpeed / PLAYBACK_MS_PER_STEP[sliderMode];
+    playbackPos += dt / PLAYBACK_MS_PER_STEP[sliderMode];
 
     const slider = document.getElementById('timeSlider');
     const endPos = parseFloat(slider.max) + 1; // let the last step play out fully
@@ -1451,6 +1447,8 @@ function togglePlayback() {
 }
 
 function initializeTimeControls() {
+    updateTodayBox();
+
     if (!minDate || !maxDate) {
         document.getElementById('selectedTime').textContent = 'No dated sightings returned from Supabase';
         return;
@@ -1470,8 +1468,6 @@ function initializeTimeControls() {
     slider.addEventListener('pointerdown', exitTimelapse);
 
     document.getElementById('playBtn').addEventListener('click', togglePlayback);
-    const speedBtn = document.getElementById('speedBtn');
-    if (speedBtn) speedBtn.addEventListener('click', cycleSpeed);
 
     updateSiteStats();
 }
@@ -1559,10 +1555,6 @@ async function onStyleLoad() {
                 'Could not load sightings. Please reload the page in a few minutes.';
             return;
         }
-
-        // Only list species with at least one logged sighting; the rest reappear on their own
-        // once someone records one.
-        speciesRows = speciesRows.filter(row => (speciesRecordCountMap[getSpeciesCode(row)] ?? 0) > 0);
 
         speciesColorMap = buildSpeciesColorMap(speciesRows, speciesRecordCountMap);
 
@@ -1665,7 +1657,6 @@ async function onStyleLoad() {
     if (!document.getElementById('speciesList').dataset.initialized) {
         populateList();
         setupSpeciesSearch();
-        updateSpeciesButtons();          // show "Hide all" once the species list is ready
         document.getElementById('speciesList').dataset.initialized = 'true';
     }
 
@@ -1791,6 +1782,30 @@ function hideMapGate() {
     if (gate) gate.classList.add('hidden');
 }
 
+// Mapbox counts another map load every 12 hours a map stays open, and those extra loads never
+// reach our counter. So a map left open (an office screen, a forgotten tab) closes itself just
+// before 12 hours; reopening goes through the counter like any normal visit.
+const MAX_MAP_SESSION_MS = 11.5 * 60 * 60 * 1000;
+
+function limitMapSession() {
+    const startedAt = Date.now();
+    const check = () => {
+        if (!map || Date.now() - startedAt < MAX_MAP_SESSION_MS) return;
+        clearInterval(timer);
+        document.removeEventListener('visibilitychange', check);
+        stopGlobeSpin();
+        stopPlayback();
+        map.remove();            // ends the Mapbox session
+        map = null;
+        showMapGate('This map session has ended. Reopen the map to keep exploring.',
+                    'Reopen the map', () => location.reload());
+    };
+    // Checked every minute, and when the tab comes back into view (timers slow down in
+    // background tabs and stop while a laptop sleeps).
+    const timer = setInterval(check, 60 * 1000);
+    document.addEventListener('visibilitychange', check);
+}
+
 async function openMap() {
     showMapGate('Loading map…');
     let info;
@@ -1811,6 +1826,7 @@ async function openMap() {
 
     hideMapGate();
     startMap(info.token);
+    limitMapSession();
 
     // Short-lived tokens stop working after a while. Just before that, ask the visitor to reopen
     // the map (which counts a new map load and fetches a fresh token).
