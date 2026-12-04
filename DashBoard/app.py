@@ -93,12 +93,13 @@ h1 {font-size:1.35rem !important; padding:0 !important;}
    (Rerun, Settings, Print, Record a screencast, Clear cache...) */
 [data-testid="stToolbar"], [data-testid="stToolbarActions"], [data-testid="stMainMenu"], #MainMenu,
 [data-testid="stAppDeployButton"] {display:none !important;}
-.brand-logo {height:42px; width:auto; display:block;}
+.brand-logo {height:56px; width:auto; display:block;}   /* Pacific Whale Foundation logo */
 .brand-divider {width:1px; height:38px; background:rgba(255,255,255,0.35);}
 .brand-logo, .brand-divider {flex-shrink:0;}
 /* Whale & Dolphin Tracker logo: first in the header, then the Pacific Whale Foundation logo */
 .brand-logo-right {height:42px; width:auto; display:block; flex-shrink:0;
-                   position:relative; top:3px; left:0px;}
+                   position:relative; top:3px; left:0px;
+                   filter:brightness(0) invert(1);}   /* shown in white so it stands out on the dark blue */
 .summary {color:#C9DAE7; font-size:1.3rem; line-height:1.4; white-space:nowrap; overflow:hidden;
           text-overflow:ellipsis; min-width:0;}
 .summary b {color:#FFFFFF; font-weight:700;}
