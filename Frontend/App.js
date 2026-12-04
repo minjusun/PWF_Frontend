@@ -1560,6 +1560,10 @@ async function onStyleLoad() {
             return;
         }
 
+        // Only list species with at least one logged sighting; the rest reappear on their own
+        // once someone records one.
+        speciesRows = speciesRows.filter(row => (speciesRecordCountMap[getSpeciesCode(row)] ?? 0) > 0);
+
         speciesColorMap = buildSpeciesColorMap(speciesRows, speciesRecordCountMap);
 
         allSpeciesCodes = new Set(speciesRows.map(getSpeciesCode).filter(Boolean));
