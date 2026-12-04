@@ -96,7 +96,7 @@ h1 {font-size:1.35rem !important; padding:0 !important;}
 .brand-logo {height:42px; width:auto; display:block;}
 .brand-divider {width:1px; height:38px; background:rgba(255,255,255,0.35);}
 .brand-logo, .brand-divider {flex-shrink:0;}
-/* Whale & Dolphin Tracker logo, right next to the Pacific Whale Foundation logo */
+/* Whale & Dolphin Tracker logo: first in the header, then the Pacific Whale Foundation logo */
 .brand-logo-right {height:42px; width:auto; display:block; flex-shrink:0;
                    position:relative; top:3px; left:0px;}
 .summary {color:#C9DAE7; font-size:1.3rem; line-height:1.4; white-space:nowrap; overflow:hidden;
@@ -748,7 +748,7 @@ else:
              f"First sighting <b>{first.strftime('%b %Y') if pd.notna(first) else '—'}</b>"]
 summary = "<span class='summary-dot'>·</span>".join(parts)
 tooltip = esc(re.sub(r"<[^>]+>", "", " · ".join(parts)))   # plain text shown on hover
-brand_slot.markdown(f"<div class='brand'>{logo_html(divider=False)}{wdt_logo_html()}"
+brand_slot.markdown(f"<div class='brand'>{wdt_logo_html()}{logo_html(divider=False)}"
                     f"<span class='brand-divider'></span><div class='summary' title='{tooltip}'>"
                     f"{summary}</div>"
                     f"<div class='about' tabindex='0'>About<div class='about-pop'>"
