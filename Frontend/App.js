@@ -589,14 +589,15 @@ function updateSpeciesHint() {
     if (!hint) return;
     const total = allSpeciesCodes.size;
     const shown = activeSpeciesCodes.size;
+    const info = ' Click the <strong>+</strong> to see species info.';
     if (!total || shown >= total) {
         hint.innerHTML = 'Click a species to hide it from the map, or press <strong>Hide all</strong> ' +
-            'and pick just the ones you want.';
+            'and pick just the ones you want.' + info;
     } else if (shown === 0) {
-        hint.innerHTML = 'No species on the map. Click species to add them, or press <strong>Show all</strong>.';
+        hint.innerHTML = 'No species on the map. Click species to add them, or press <strong>Show all</strong>.' + info;
     } else {
         hint.innerHTML = `Showing <strong>${shown} of ${total}</strong> species. ` +
-            'Click a species to hide or show it, or press <strong>Show all</strong>.';
+            'Click a species to hide or show it, or press <strong>Show all</strong>.' + info;
     }
 }
 
@@ -1062,29 +1063,6 @@ function updateSiteStats(cursorMs) {
     }
 }
 
-// ==== "Today" box next to the Spin button ====
-// Sightings recorded on today's date (the visitor's own calendar day), all species.
-function updateTodayBox() {
-    const valueEl = document.getElementById('todayCount');
-    const box = document.getElementById('today-box');
-    if (!valueEl || !pointsGeojson) return;
-
-    const start = new Date();
-    start.setHours(0, 0, 0, 0);
-    const end = new Date(start);
-    end.setDate(end.getDate() + 1);
-
-    let n = 0;
-    for (const feature of pointsGeojson.features) {
-        const d = getFeatureDate(feature);
-        if (d && !isNaN(d) && d >= start && d < end) n++;
-    }
-    valueEl.textContent = `${n} sighting${n === 1 ? '' : 's'}`;
-    if (box) box.title = `Sightings recorded today, ${start.toLocaleDateString(undefined, {
-        weekday: 'long', year: 'numeric', month: 'long', day: 'numeric'
-    })}`;
-}
-
 function populateYearDropdown() {
     const menu = document.getElementById('year-dropdown-menu');
     menu.innerHTML = '';
@@ -1217,6 +1195,25 @@ const POINT_FADE_OUT_FRACTION = 0.3;                // last 30%: fade out
 // "All" (monthly) playback: points accumulate through the month instead.
 const MONTHLY_FADE_IN_FRACTION = 0.05;       // each point fades in over ~1.5 days of the month
 const MONTHLY_PREV_FADE_OUT_FRACTION = 0.25; // last month's points fade out over the first quarter of the next
+
+// Timelapse speed: the speed button next to Play cycles through these.
+const PLAYBACK_SPEEDS = [0.5, 1, 2, 4];
+let playbackSpeed = 1;
+
+function speedLabel(v) {
+    return (v === 0.5 ? '½' : String(v)) + '×';
+}
+
+function cycleSpeed() {
+    const i = PLAYBACK_SPEEDS.indexOf(playbackSpeed);
+    playbackSpeed = PLAYBACK_SPEEDS[(i + 1) % PLAYBACK_SPEEDS.length];
+    const btn = document.getElementById('speedBtn');
+    if (btn) {
+        btn.textContent = speedLabel(playbackSpeed);
+        btn.setAttribute('aria-label', `Timelapse speed ${speedLabel(playbackSpeed)}. Click to change.`);
+        btn.classList.toggle('changed', playbackSpeed !== 1);
+    }
+}
 
 const PLAY_ICON_PATH = 'M8 5v14l11-7z';
 const PAUSE_ICON_PATH = 'M6 5h4v14H6zm8 0h4v14h-4z';
@@ -1389,7 +1386,7 @@ function playbackFrame(now) {
     const dt = Math.min(now - lastFrameTime, 100); // don't leap after a background tab
     lastFrameTime = now;
 
-    playbackPos += dt / PLAYBACK_MS_PER_STEP[sliderMode];
+    playbackPos += dt * playbackSpeed / PLAYBACK_MS_PER_STEP[sliderMode];
 
     const slider = document.getElementById('timeSlider');
     const endPos = parseFloat(slider.max) + 1; // let the last step play out fully
@@ -1467,8 +1464,6 @@ function togglePlayback() {
 }
 
 function initializeTimeControls() {
-    updateTodayBox();
-
     if (!minDate || !maxDate) {
         document.getElementById('selectedTime').textContent = 'No dated sightings returned from Supabase';
         return;
@@ -1488,6 +1483,8 @@ function initializeTimeControls() {
     slider.addEventListener('pointerdown', exitTimelapse);
 
     document.getElementById('playBtn').addEventListener('click', togglePlayback);
+    const speedBtn = document.getElementById('speedBtn');
+    if (speedBtn) speedBtn.addEventListener('click', cycleSpeed);
 
     updateSiteStats();
 }
