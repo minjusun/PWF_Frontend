@@ -100,7 +100,7 @@ h1 {font-size:1.35rem !important; padding:0 !important;}
 .brand-logo-right {height:42px; width:auto; display:block; flex-shrink:0;
                    position:relative; top:3px; left:0px;
                    filter:brightness(0) invert(1);}   /* shown in white so it stands out on the dark blue */
-.summary {color:#C9DAE7; font-size:1.3rem; line-height:1.4; white-space:nowrap; overflow:hidden;
+.summary {color:#C9DAE7; font-size:1.15rem; line-height:1.4; white-space:nowrap; overflow:hidden;
           text-overflow:ellipsis; min-width:0;}
 .summary b {color:#FFFFFF; font-weight:700;}
 .summary-dot {margin:0 12px; color:rgba(255,255,255,0.4);}
