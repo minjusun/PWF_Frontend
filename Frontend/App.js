@@ -590,7 +590,10 @@ function updateSpeciesHint() {
     const total = allSpeciesCodes.size;
     const shown = activeSpeciesCodes.size;
     if (!total || shown >= total) {
-        hint.innerHTML = 'Click a species to hide it from the map. Click it again to show it.';
+        hint.innerHTML = 'Click a species to hide it from the map, or press <strong>Hide all</strong> ' +
+            'and pick just the ones you want.';
+    } else if (shown === 0) {
+        hint.innerHTML = 'No species on the map. Click species to add them, or press <strong>Show all</strong>.';
     } else {
         hint.innerHTML = `Showing <strong>${shown} of ${total}</strong> species. ` +
             'Click a species to hide or show it, or press <strong>Show all</strong>.';
@@ -854,6 +857,7 @@ function buildCombinedFilter() {
 }
 
 // Returns the species part of the filter, or null when every species is shown.
+// With nothing selected ("Hide all") the list is empty, so no sightings pass.
 function buildSpeciesFilterPart() {
     if (activeSpeciesCodes.size >= allSpeciesCodes.size) return null;
     return ['in', ['get', 'species_code'], ['literal', Array.from(activeSpeciesCodes)]];
@@ -876,25 +880,41 @@ function updateMapFilter() {
     updateSiteStats();
 }
 
+// ==== Show all / Hide all buttons next to the species search ====
+// "Show all" appears when any species is hidden; "Hide all" appears when any species is shown.
+function updateSpeciesButtons() {
+    const shown = activeSpeciesCodes.size;
+    const total = allSpeciesCodes.size;
+    const showAllBtn = document.getElementById('clearSpeciesFilter');
+    const hideAllBtn = document.getElementById('hideAllSpecies');
+    if (showAllBtn) showAllBtn.style.display = shown < total ? 'inline-block' : 'none';
+    if (hideAllBtn) hideAllBtn.style.display = shown > 0 ? 'inline-block' : 'none';
+}
+
 function toggleSpeciesActive(code) {
     if (activeSpeciesCodes.has(code)) {
         activeSpeciesCodes.delete(code);
     } else {
         activeSpeciesCodes.add(code);
     }
-
     populateList();
-
-    document.getElementById('clearSpeciesFilter').style.display =
-        (activeSpeciesCodes.size < allSpeciesCodes.size) ? 'inline-block' : 'none';
-
+    updateSpeciesButtons();
     updateMapFilter();
 }
 
+// "Show all": every species back on the map.
 function clearSpeciesFilter() {
     activeSpeciesCodes = new Set(allSpeciesCodes);
     populateList();
-    document.getElementById('clearSpeciesFilter').style.display = 'none';
+    updateSpeciesButtons();
+    updateMapFilter();
+}
+
+// "Hide all": empty map; then click just the species you want to see.
+function hideAllSpecies() {
+    activeSpeciesCodes = new Set();
+    populateList();
+    updateSpeciesButtons();
     updateMapFilter();
 }
 
@@ -1657,6 +1677,7 @@ async function onStyleLoad() {
     if (!document.getElementById('speciesList').dataset.initialized) {
         populateList();
         setupSpeciesSearch();
+        updateSpeciesButtons();          // show "Hide all" once the species list is ready
         document.getElementById('speciesList').dataset.initialized = 'true';
     }
 

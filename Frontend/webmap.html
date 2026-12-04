@@ -448,7 +448,9 @@
             #speciesSearch::placeholder {
                 color: rgba(255, 255, 255, 0.5);
             }
-            #clearSpeciesFilter {
+            /* "Show all" and "Hide all" next to the search box. App.js shows whichever applies:
+               Show all when some species are hidden, Hide all when some are shown. */
+            #clearSpeciesFilter, #hideAllSpecies {
                 background: rgba(255, 255, 255, 0.08);
                 color: #ffffff;
                 border: 1px solid rgba(255, 255, 255, 0.15);
@@ -457,7 +459,10 @@
                 font-size: 0.75em;
                 cursor: pointer;
                 white-space: nowrap;
-                display: none; /* only shown once a species filter is active */
+                display: none;
+            }
+            #clearSpeciesFilter:hover, #hideAllSpecies:hover {
+                background: rgba(192, 232, 241, 0.25);
             }
 
             .scrollable-content {
@@ -729,8 +734,9 @@
             <div class="searchbar-wrap">
                 <input type="text" id="speciesSearch" placeholder="Search species...">
                 <button id="clearSpeciesFilter" onclick="clearSpeciesFilter()">Show all</button>
+                <button id="hideAllSpecies" onclick="hideAllSpecies()">Hide all</button>
             </div>
-            <p class="species-hint" id="speciesHint">Click a species to hide it from the map. Click it again to show it.</p>
+            <p class="species-hint" id="speciesHint">Click a species to hide it from the map, or press <strong>Hide all</strong> and pick just the ones you want.</p>
             <div class="scrollable-content" id="speciesList">
                 <!-- Cards injected here by populateList() once species_description.csv loads -->
             </div>
@@ -812,7 +818,7 @@
             <span class="site-stat-label" id="sightingsOnDateLabel">Sightings on --</span>
         </div>
         <div id="map"></div>
-        <script src="App.js?v=20"></script>
+        <script src="App.js?v=21"></script>
 
     </body>
 </html>
