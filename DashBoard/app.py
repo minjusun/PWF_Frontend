@@ -317,10 +317,14 @@ def logo_html(divider=True):
     return ""
 
 
-def wdt_logo_html(cls="brand-logo-right"):
-    """Whale & Dolphin Tracker logo from WDTlogo.png next to this file; empty if missing."""
+WDT_LOGO_FILES = ("WDTlogo.png", "WDTLogo.png", "wdtlogo.png", "WDTlogo.PNG")      # bottom "download the app"
+WDT_HEADER_LOGO_FILES = ("WDT_logo.png", "WDT_Logo.png", "wdt_logo.png", "WDT_logo.PNG") + WDT_LOGO_FILES
+
+
+def wdt_logo_html(cls="brand-logo-right", names=WDT_LOGO_FILES):
+    """Whale & Dolphin Tracker logo from the first of `names` found next to this file; empty if none."""
     here = os.path.dirname(os.path.abspath(__file__))
-    for name in ("WDTlogo.png", "WDTLogo.png", "wdtlogo.png", "WDTlogo.PNG"):
+    for name in names:
         path = os.path.join(here, name)
         if os.path.exists(path):
             with open(path, "rb") as f:
@@ -749,7 +753,7 @@ else:
              f"First sighting <b>{first.strftime('%b %Y') if pd.notna(first) else '—'}</b>"]
 summary = "<span class='summary-dot'>·</span>".join(parts)
 tooltip = esc(re.sub(r"<[^>]+>", "", " · ".join(parts)))   # plain text shown on hover
-brand_slot.markdown(f"<div class='brand'>{wdt_logo_html()}{logo_html(divider=False)}"
+brand_slot.markdown(f"<div class='brand'>{wdt_logo_html(names=WDT_HEADER_LOGO_FILES)}{logo_html(divider=False)}"
                     f"<span class='brand-divider'></span><div class='summary' title='{tooltip}'>"
                     f"{summary}</div>"
                     f"<div class='about' tabindex='0'>About<div class='about-pop'>"
